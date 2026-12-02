@@ -1,0 +1,303 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // MANDAPAMPRO — PRODUCTION MULTI-TENANT FIRESTORE SECURITY RULES
+    // Default-Deny Policy: Every path is denied unless explicitly authorized.
+    // Financial mutations (payments, webhooks, settlements, verified ledgers,
+    // serial allocations, audit logs) are strictly backend Admin SDK only.
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.platformRole == 'super_admin' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         userDoc().platformRole == 'super_admin')
+      );
+    }
+
+    function orgDoc(orgId) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)).data;
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+    }
+
+    function isOrgMember(orgId) {
+      return isSignedIn() &&
+        exists(memberPath(orgId)) &&
+        get(memberPath(orgId)).data.status == 'active';
+    }
+
+    function memberRole(orgId) {
+      return get(memberPath(orgId)).data.role;
+    }
+
+    function isOrgOwner(orgId) {
+      return isOrgMember(orgId) && memberRole(orgId) == 'owner';
+    }
+
+    function isOrgApproved(orgId) {
+      return exists(/databases/$(database)/documents/organizations/$(orgId)) &&
+        orgDoc(orgId).status == 'approved';
+    }
+
+    function isAssignedToEvent(orgId, eventId) {
+      let m = get(memberPath(orgId)).data;
+      return m.role == 'owner' ||
+        m.allEventsAccess == true ||
+        (m.assignedEventIds is list && eventId in m.assignedEventIds);
+    }
+
+    // -------------------------------------------------------------------------
+    // Users Profile
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      // Prevent client privilege escalation (cannot modify platformRole or org memberships directly)
+      allow update: if isSignedIn() && request.auth.uid == uid &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['platformRole', 'organizationIds', 'status', 'verified']);
+      allow create, delete: if false; // Managed through backend Admin SDK
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Tenant Organizations
+    // -------------------------------------------------------------------------
+    match /organizations/{organizationId} {
+      allow read: if isOrgMember(organizationId) || isSuperAdmin();
+      // Status, approval, suspension, billing plans are strictly backend-managed
+      allow create, delete: if false;
+      allow update: if isOrgOwner(organizationId) &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['status', 'approvedAt', 'approvedBy', 'suspendedAt', 'planId', 'subscriptionStatus', 'ownerUid']);
+
+      // Organization Staff Members
+      match /members/{memberId} {
+        allow read: if isOrgMember(organizationId) || isSuperAdmin();
+        allow write: if false; // Backend Admin SDK enforces role & seat limits
+      }
+
+      // Branches & Halls
+      match /branches/{branchId} {
+        allow read: if isOrgMember(organizationId) || isSuperAdmin();
+        allow write: if isOrgOwner(organizationId) && isOrgApproved(organizationId);
+      }
+
+      match /halls/{hallId} {
+        allow read: if isOrgMember(organizationId) || isSuperAdmin();
+        allow write: if isOrgOwner(organizationId) && isOrgApproved(organizationId);
+      }
+
+      // Verified Bank Beneficiaries (masked read only; mutations strictly server-side with lock check)
+      match /beneficiaries/{beneficiaryId} {
+        allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      // Kiosk Devices (read by org members; tokens & registration backend-only)
+      match /kiosks/{deviceId} {
+        allow read: if isOrgMember(organizationId) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      // Subscriptions & Billing
+      match /subscriptions/{subscriptionId} {
+        allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      match /billing/{billingId} {
+        allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      // Immutable Audit Logs
+      match /auditLogs/{logId} {
+        allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      // Consent-based Family Ledgers (scoped to org + explicit family consent)
+      match /familyLedgers/{ledgerId} {
+        allow read: if isOrgMember(organizationId) || isSuperAdmin();
+        allow write: if false; // Server enforces consent validation and audit logging
+      }
+
+      // -----------------------------------------------------------------------
+      // Events & Nested Financial Subcollections
+      // -----------------------------------------------------------------------
+      match /events/{eventId} {
+        allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+        // All event lifecycle mutations (create, activate, pause, end, beneficiary lock) run via backend
+        allow write: if false;
+
+        // Contributions — live readable via onSnapshot by authorized org/event members only;
+        // NEVER writable directly from client (prevents fake payments, serial tampering, silent edits)
+        match /contributions/{contributionId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Event Aggregate Summary Stats — readable in real-time via onSnapshot
+        match /stats/{docId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Payment Orders, Dynamic QR Codes, Transactions — backend-verified only
+        match /paymentOrders/{orderId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        match /paymentQRCodes/{qrId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        match /transactions/{transactionId} {
+          allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Receipts & Thermal Print Jobs
+        match /receipts/{receiptId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        match /printJobs/{jobId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Route Transfers & Bank Settlements — strictly owner/super-admin read, backend-only write
+        match /transfers/{transferId} {
+          allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        match /settlements/{settlementId} {
+          allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Sponsored Expenses & Financial Adjustments
+        match /expenses/{expenseId} {
+          allow read: if (isOrgMember(organizationId) && isAssignedToEvent(organizationId, eventId)) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        match /adjustments/{adjustmentId} {
+          allow read: if isOrgOwner(organizationId) || isSuperAdmin();
+          allow write: if false;
+        }
+
+        // Event-specific Payout Beneficiaries (multi-beneficiary 100% split, masked read only)
+        match /eventBeneficiaries/{benId} {
+          allow read: if isOrgOwner(organizationId) || isSuperAdmin() ||
+            (isSignedIn() && get(/databases/$(database)/documents/organizations/$(organizationId)/events/$(eventId)).data.clientUid == request.auth.uid);
+          allow write: if false;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Production Finance, Service Charge, 60:40 Commission & Payout Collections
+    // Strictly backend Admin SDK write-only; append-only financialLedger!
+    // -------------------------------------------------------------------------
+    match /serviceChargePayments/{paymentId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && (
+          resource.data.clientUid == request.auth.uid ||
+          (resource.data.mandapamId != null && isOrgOwner(resource.data.mandapamId))
+        ));
+      allow write: if false;
+    }
+
+    match /commissionLedger/{entryId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && resource.data.mandapamId != null && isOrgOwner(resource.data.mandapamId));
+      allow write: if false;
+    }
+
+    match /payouts/{payoutId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && (
+          resource.data.clientUid == request.auth.uid ||
+          (resource.data.mandapamId != null && isOrgOwner(resource.data.mandapamId))
+        ));
+      allow write: if false;
+    }
+
+    match /financialLedger/{entryId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && resource.data.mandapamId != null && isOrgOwner(resource.data.mandapamId));
+      allow write: if false; // Strictly append-only via backend Admin SDK
+    }
+
+    match /reconciliationReports/{reportId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && resource.data.mandapamId != null && isOrgOwner(resource.data.mandapamId));
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Token Lookup Collections — Backend API Only
+    // Guests NEVER read Firestore directly; they call rate-limited APIs with tokens.
+    // -------------------------------------------------------------------------
+    match /publicEventTokens/{tokenId} { allow read, write: if false; }
+    match /publicPaymentTokens/{tokenId} { allow read, write: if false; }
+    match /publicReceiptTokens/{tokenId} { allow read, write: if false; }
+
+    // -------------------------------------------------------------------------
+    // Razorpay Provider Reference & Webhook Idempotency Tables — Backend Only
+    // -------------------------------------------------------------------------
+    match /razorpayWebhookEvents/{eventId} { allow read, write: if false; }
+    match /razorpayPaymentReferences/{paymentId} { allow read, write: if false; }
+    match /razorpayOrderReferences/{orderId} { allow read, write: if false; }
+    match /razorpayQRReferences/{qrId} { allow read, write: if false; }
+    match /razorpayTransferReferences/{transferId} { allow read, write: if false; }
+
+    // -------------------------------------------------------------------------
+    // Platform Configuration, Pricing, Support & Audit Logs
+    // -------------------------------------------------------------------------
+    match /pricingPlans/{planId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Super admin via backend API
+    }
+
+    match /platformSettings/{docId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    match /supportTickets/{ticketId} {
+      allow read: if isSuperAdmin() ||
+        (isSignedIn() && resource.data.organizationId != null && isOrgMember(resource.data.organizationId));
+      allow write: if false;
+    }
+
+    match /platformAuditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Explicit Catch-All Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

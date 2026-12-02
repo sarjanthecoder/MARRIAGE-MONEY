@@ -1,0 +1,282 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   MandapamPro — Centralized Luxury South Indian Wedding Design Tokens (100% CSS)
+   ============================================================================ */
+:root {
+  --wedding-crimson-dark: #4B020E;
+  --wedding-crimson-mid: #7D071B;
+  --wedding-crimson-bright: #A9152E;
+  --wedding-gold-specular: #FFF4C2;
+  --wedding-gold-light: #F7C75B;
+  --wedding-gold-mid: #D4982A;
+  --wedding-gold-deep: #8C550E;
+  --wedding-ivory-light: #FFFDF7;
+  --wedding-ivory-mid: #FDF3DC;
+  --wedding-ivory-warm: #F5DFB0;
+  --wedding-ink: #261816;
+  --wedding-ink-muted: #6B584F;
+  --gold-gradient-text: linear-gradient(180deg, #FFF6C8 0%, #F8CB5D 45%, #E09F24 78%, #BD7B12 100%);
+  --gold-gradient-metallic: linear-gradient(135deg, #8F5910 0%, #DFAA3E 25%, #FFF2B8 50%, #D4982A 75%, #7D4A0A 100%);
+  --crimson-gradient-btn: linear-gradient(180deg, #A91630 0%, #83091F 48%, #5D0313 100%);
+  --crimson-velvet-bg: radial-gradient(ellipse 85% 65% at 52% 46%, #A3142C 0%, #7C081B 48%, #560311 82%, #3D010B 100%);
+  --ivory-sunlit-bg: radial-gradient(ellipse 75% 70% at 50% 42%, #FFFDF8 0%, #FEF5DF 55%, #F6DFAD 100%);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: Manrope, 'Noto Sans Tamil', 'Noto Sans Devanagari', system-ui, sans-serif;
+    background-color: #FAF5EB;
+    color: var(--wedding-ink);
+  }
+
+  body {
+    line-height: 1.6;
+    font-size: 15px;
+    background-color: #FAF5EB;
+    color: var(--wedding-ink);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+*:focus-visible {
+  outline: 2px solid #D4982A;
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   Metallic Gold & Luxury Wedding Material Classes (Zero Images)
+   ============================================================================ */
+.wedding-gold-text {
+  background: var(--gold-gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(45, 0, 8, 0.65));
+}
+
+.wedding-crimson-surface {
+  background:
+    radial-gradient(ellipse 55% 24% at 50% 94%, rgba(255, 196, 86, 0.34) 0%, rgba(255, 148, 42, 0.10) 45%, transparent 72%),
+    radial-gradient(ellipse 40% 34% at 15% 48%, rgba(255, 178, 70, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 34% at 88% 48%, rgba(255, 178, 70, 0.14) 0%, transparent 65%),
+    var(--crimson-velvet-bg);
+}
+
+.wedding-ivory-surface {
+  background:
+    radial-gradient(ellipse 38% 36% at 8% 12%, rgba(242, 195, 102, 0.32) 0%, transparent 70%),
+    radial-gradient(ellipse 38% 36% at 92% 14%, rgba(242, 195, 102, 0.32) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 32% at 92% 88%, rgba(236, 182, 85, 0.34) 0%, transparent 70%),
+    var(--ivory-sunlit-bg);
+}
+
+.wedding-sidebar-velvet {
+  background:
+    radial-gradient(circle at 50% 100%, rgba(244, 185, 66, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #74071B 0%, #5E0414 55%, #48020E 100%);
+  border-right: 1px solid rgba(232, 182, 74, 0.35);
+}
+
+/* Restrained woven silk zari hairline for headers & cards */
+.silk-zari-strip {
+  height: 4px;
+  background: linear-gradient(90deg, #6E0618 0%, #C4511E 14%, #F4B942 35%, #FFEBA3 50%, #F4B942 65%, #C4511E 86%, #6E0618 100%);
+}
+
+/* Luxury Auth Card — sculpted wedding invitation bevel */
+.luxury-auth-card {
+  position: relative;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF8E8 60%, #FDF1D4 100%);
+  border: 1.5px solid #D9A13B;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1px rgba(255, 245, 206, 0.9) inset,
+    0 0 0 5px rgba(255, 232, 172, 0.42),
+    0 20px 44px -10px rgba(108, 12, 24, 0.22),
+    0 6px 18px rgba(212, 152, 42, 0.16);
+}
+
+/* Translucent royal maroon sub-plaque inside the left wedding arch */
+.luxury-maroon-plaque {
+  background: linear-gradient(180deg, rgba(114, 7, 24, 0.82) 0%, rgba(76, 3, 15, 0.88) 100%);
+  border: 1.5px solid rgba(236, 184, 76, 0.82);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 180, 0.35),
+    inset 0 0 0 3px rgba(72, 3, 14, 0.72),
+    inset 0 0 0 4px rgba(244, 185, 66, 0.34),
+    0 10px 26px rgba(36, 0, 7, 0.46);
+}
+
+/* Reference-accurate beveled ivory input */
+.luxury-input-shell {
+  height: 50px;
+  background: linear-gradient(180deg, #FFFEFA 0%, #FCF6E7 100%);
+  border: 1.5px solid #DEC697;
+  border-radius: 13px;
+  box-shadow:
+    inset 0 1px 3px rgba(105, 45, 16, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.luxury-input-shell:focus-within {
+  border-color: #8A0B21;
+  background: #FFFFFF;
+  box-shadow:
+    0 0 0 3px rgba(212, 152, 42, 0.30),
+    inset 0 1px 2px rgba(125, 7, 27, 0.06);
+}
+
+/* Primary Royal Crimson + Metallic Gold Button */
+.luxury-btn-crimson {
+  position: relative;
+  overflow: hidden;
+  background: var(--crimson-gradient-btn);
+  border: 2px solid #E5AE3E;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.38),
+    inset 0 -1px 0 rgba(45, 0, 8, 0.6),
+    inset 0 0 0 3px rgba(96, 5, 22, 0.75),
+    0 8px 20px -4px rgba(92, 3, 19, 0.50),
+    0 0 14px rgba(232, 176, 62, 0.22);
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.luxury-btn-crimson::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(255, 241, 186, 0.22) 50%, transparent 78%);
+  transform: translateX(-115%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.luxury-btn-crimson:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+.luxury-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.45),
+    inset 0 0 0 3px rgba(96, 5, 22, 0.72),
+    0 10px 24px -4px rgba(92, 3, 19, 0.58),
+    0 0 20px rgba(244, 185, 66, 0.34);
+}
+
+.luxury-btn-crimson:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Secondary Warm Ivory + Antique Gold Button */
+.luxury-btn-ivory {
+  background: linear-gradient(180deg, #FFFEFA 0%, #FBF0D6 100%);
+  border: 1.5px solid #DEC188;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 8px rgba(105, 45, 16, 0.08);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.15s ease;
+}
+
+.luxury-btn-ivory:hover:not(:disabled) {
+  border-color: #C98E23;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 12px rgba(180, 120, 22, 0.16);
+}
+
+.luxury-btn-ivory:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Subtle executive card enhancement for dashboard pages */
+.luxury-dashboard-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF8 100%);
+  border: 1px solid #E6D6B8;
+  box-shadow:
+    0 4px 18px -4px rgba(101, 0, 25, 0.06),
+    0 1px 3px rgba(180, 130, 42, 0.06);
+}
+
+/* ============================================================================
+   Subtle Ceremonial Animations (Respects prefers-reduced-motion)
+   ============================================================================ */
+.lamp-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: lampFlicker 2.1s ease-in-out infinite;
+}
+
+@keyframes lampFlicker {
+  0%, 100% { transform: scale(1, 1) rotate(-1.2deg); opacity: 0.98; }
+  30% { transform: scale(0.94, 1.08) rotate(1.4deg); opacity: 1; }
+  62% { transform: scale(1.04, 0.95) rotate(-0.8deg); opacity: 0.94; }
+}
+
+.lamp-halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: haloPulse 3.4s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.gold-dust {
+  animation: goldFloat 7s ease-in-out infinite;
+}
+
+@keyframes goldFloat {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.35; }
+  50% { transform: translateY(-10px) scale(1.18); opacity: 0.85; }
+}
+
+.luxury-fade-in {
+  animation: luxuryRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes luxuryRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom warm gold scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF5EB;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8C299;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B88B38;
+}
